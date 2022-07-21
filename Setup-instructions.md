@@ -30,25 +30,48 @@ The Host is the main entry point to the cluster. It will ensure all machines in 
 
 # Preparing the Controller
 
-## Setup OS
+The Controller is the main node for interacting with the cluster. It schedules work on the workers, and provide required service for cluster operation such as file sharing, DHCP, cluster dashboard, etc.
 
-## Setup Network
+## Setup the Operating System
+Fixed IP, user with admin access, SSH access enabled
 
-## Add to inventory
+## Configuring a network connection
+`/boot/firmware/network-config` or `/etc/netplan/...`
+
+## Adding the Controller to the inventory
+
+Under group/name `mocha-worker`
 
 ## Setup DHCP server
 
+Run 01-dhcp
+
 # Preparing a worker
 
-## Setup OS
-
+## Setup the Operating System
+	- Keep user/password
+	- Setup worker for SSH access 
+	- Setup DHCP on Worker (`/boot/firmware/network-config`)
 Add SSH key
 
-## Setup Network
+## Configuring the network connection
 
-## Identify MAC address
+## Adding a worker to the inventory
 
-## Add to the inventory
+Add SSH key if not during OS setup
+
+# Configure the cluster
+
+- Run NIS setup playbook (02)
+- Run slurm setup playbook (03)
+- Run NFS setup playbook (04)
+- Run worker configuration playbook (05)
+
+# Configure the dashboard
+
+- Run grafana setup playbook (06)
+	- Log into grafana `http://<master>:3000` (`admin:admin`)
+	- Add slurm dashboard (https://grafana.com/grafana/dashboards/4323)
 
 # Quickstart
 
@@ -58,19 +81,7 @@ Add SSH key
 	- Keep user/password
 - Prepare master for Ansible:
 	- Deploy ssh key
-- Install Ansible on host
-	- Install required packages on host: `ansible-galaxy install -r requirements-galaxy.yml`
-- Update inventory to include master IP
-- Run DHCP setup playbook (01)
+
 - TODO: How to add new worker/client to the inventory/dhcp lease list?
-- Install OS on worker (Ubuntu Server 22.04):
-	- Keep user/password
-	- Setup worker for SSH access 
-	- Setup DHCP on Worker (`/boot/firmware/network-config`)
-- Run NIS setup playbook (02)
-- Run slurm setup playbook (03)
-- Run NFS setup playbook (04)
-- Run worker configuration playbook (05)
-- Run grafana setup playbook (06)
-	- Log into grafana `http://<master>:3000` (`admin:admin`)
-	- Add slurm dashboard (https://grafana.com/grafana/dashboards/4323)
+
+
