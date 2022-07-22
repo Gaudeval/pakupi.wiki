@@ -40,28 +40,49 @@ The pakupi setup scripts assume the Controller is running the `Ubuntu 22.04 Serv
 
 The following need to be considered during the setup:
 - *Configure a fixed IP* for the Controller on the interface used to interact with the cluster. The Controller needs a fixed address to generate the workers configuration. It will provide dynamic IP allocation for other cluster machines.
+
+> TODO: Test behaviour of `network-config` for Raspberry Pi and x86 Ubuntu Server setups (see https://cloudinit.readthedocs.io/en/latest/topics/network-config-format-v2.html#network-config-v2) and document if required
+
+> TODO: Document configuration through `/etc/netplan/...` if required
+
 - *Create a user with administrative rights*. This should be the default for the user created during installation. The pakupi setup will need to install new packages on the Controller and configure services which required administrative rights. Please make note of the created username and password as those will be required to run Ansible commands.
-- *Enable SSH access* on the Controller. SSH allows remote access to the Controller for configuration and monitoring purposes. 
-> TODO: Check if enabled by default
-> TODO: Check if can be enabled on Pi using file on /boot partition
-> TODO: Check if can be enabled on Pi by adding packages to be installed on /boot partition
-- *Add Host SSH Key to authorised keys* to allow password-less access from the Host to the Controller. (during setup or using `ssh-copy-id`)
-> TODO: Check if can be set on Pi by adding key on /boot partition
+- *Enable SSH access* on the Controller. SSH allows remote access to the Controller for configuration and monitoring purposes. If your controller is a Rasperry Pi, the service can be enabled from the Raspberry Pi Imager (see [How to Install Ubuntu Server on your Raspberry Pi](https://ubuntu.com/tutorials/how-to-install-ubuntu-on-your-raspberry-pi)). Alternatively, you can modify the `user-data` file to include the clause: `ssh_pwauth: true`. `user-data` is a `cloud-init` file used to initialise the system upon boot (see the [documentation on user-data]), especially on headless systems. It should be accessible on the SD card for a Raspberry Pi installation. 
 
-> CHECK: You should be able to connect to the Controller through ssh. `ssh <controller-user>@<controller-ip>`. Might prompt for recognising controller on first connection.
+> TODO: Check if user-data enabled by default on non-pi machines
 
-## Configuring a network connection
-`/boot/firmware/network-config` or `/etc/netplan/...`
+> TODO: Check if IP address range restricted by setup scripts
+
+- *Add the Host SSH Key to authorised keys* to allow password-less access from the Host to the Controller. As for enabling the SSH access, this can be configured either:
+    - in the settings of the Raspberry Pi Imager, by copying the contents of the `id_rsa.pub` in the SSH authorised keys field;
+    - in the `user-data` file, by adding a `ssh_authorized_keys` for the user e.g. from the [examples of user-data](https://cloudinit.readthedocs.io/en/latest/topics/examples.html):
+      ```yaml
+      users:
+      - name: foobar
+        ssh_authorized_keys:
+        - <CONTENTS OF THE id_rsa.pub FILE>
+      ```
+    - or once the Controller is started using the `ssh-copy-id` command (run `man ssh-copy-id` for more information).
+
+> CHECK: Run the command `ping -c 5 CONTROLLER_IP` on the Host to check the Controller is running and accessible, replacing `CONTROLLER_IP` with the address set during setup.
+
+> CHECK: Run the `ssh CONTROLLER_USER@CONTROLLER_IP` command from the Host to connect to the Controller, replacing `CONTROLLER_USER` with the user set during the setup. You might be prompted to accept the identity of the Controller upon the first connection.
 
 ## Adding the Controller to the inventory
 
-Illustrate yaml and ini format
+Once the Controller is ready, it can be added to the Ansible inventory for the cluster. The inventory describes the machines managed through Ansible. It provides additional facts required for connection and configuration, as well as groups to which the machine belong. We recommend setting the `ansible_host` and `ansible_user` for the Controller in the inventory, to the values defined during configuration.
 
-Show relevant variables if required
-- ansible user
-- ansible host
+Groups are used to specify specific roles or capabilities for a machine, and different groups might be configured differently. The pakupi setup scripts identify the controller using the `mocha-master` group or host identifier. More information on how to build an inventory is available on the [Ansible User Guide on Inventory](https://docs.ansible.com/ansible/latest/user_guide/intro_inventory.html)
 
-Under group/name `mocha-worker`
+Consider the following `inventory.ini` file as an example
+```ini
+controller ansible_host=CONTROLLER_IP ansible_user=CONTROLLER_USER
+
+[mocha-master]
+controller 
+
+[other-group]
+controller
+```
 
 ## Setup DHCP server
 
