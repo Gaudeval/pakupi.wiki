@@ -84,6 +84,10 @@ controller
 controller
 ```
 
+> CHECK: Run the following command in your Host terminal to ensure Ansible can read your inventory: `ansible-inventory -i inventory.ini --list`
+
+> CHECK: Run the following command in your Host terminal to ensure Ansible can access the Controller: `ansible -m ping -i inventory.ini mocha-master`
+
 ## Setup DHCP server
 
 Run 01-dhcp
@@ -91,8 +95,6 @@ Run 01-dhcp
 Specify `-K` flag optionally
 
 Identify commands to check the DHCP server is running
-
-
 
 # Preparing a worker
 
