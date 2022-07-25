@@ -204,10 +204,29 @@ The setup scripts use the inventory information to generate the DHCP allocation 
 
 # Configure the cluster
 
-- Run NIS setup playbook (02)
-- Run slurm setup playbook (03)
-- Run NFS setup playbook (04)
-- Run worker configuration playbook (05)
+- Run NIS setup playbook: `ansible-playbook -i inventory.ini 02-nis.yaml`
+  > CHECK: Run the following Ansible command to check if the NIS server is running. It should report no change required:
+  > ```ansible -C -i inventory.ini -m service -a "state=stopped name=ypserv" mocha-master``` 
+  
+  > CHECK: Run the `yptest` command on a Worker to test the NIS configuration
+- Run slurm setup playbook: `ansible-playbook -i inventory.ini 03-slurm.yaml`
+  > CHECK: Run the `scontrol ping` command on the Controller to test the service is running
+
+  > CHECK: Run the `scontrol ping` command on a Worker to test the connection to the Controller
+
+  > CHECK: Run the `sinfo` command on the Controller to check the number of active nodes matches configured workers
+
+  > CHECK: Run the `srun hostname` command on the Controller to test a job allocation on the cluster
+
+- Run NFS setup playbook: `ansible-playbook -i inventory.ini 04-nfs.yaml`
+  > CHECK: Ensure the `/exports/mocha` directory exists on the Controller
+
+  > CHECK: Ensure the `/shared/mocha` directory exists on the Workers
+
+  > CHECK: Create a file under the `/shared/mocha` directory on a Worker, e.g. run `touch /shared/mocha/check`, and check it exists on the Controller and other workers, e.g. `ls -l /shared/mocha/check`.
+
+- Run worker configuration playbook: `ansible-playbook -i inventory.ini 05-configure_worker.yaml`
+  > CHECK: Run `lscpu` on the Workers to check the Min/Max frequency are correctly set (600Mhz)
 
 # Configure the dashboard
 
