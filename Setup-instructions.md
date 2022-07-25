@@ -4,6 +4,8 @@ The following guide was produced using the `Ubuntu 22.04 Server` Linux distribut
 
 > TODO: Lay down some basic notations: configuration parameters, commands to run, configuration file contents...
 
+> TODO: Document which image for the Pi (64 vs 32) and how to reach it from the Imager
+
 # Cluster roles
 
 The pakupi setup guide refers to a number of roles assumed by machines in the cluster. We recommend the use of distinct machines for each role, to mitigate the impact of reboots or issues during installation. This guide identifies the following roles:
@@ -117,7 +119,7 @@ The pakupi setup scripts assume the Controller are running the `Ubuntu 22.04 Ser
 As for the Controller setup (see the Controller Operating System setup guide), the following steps need to be considered:
 - *Create a user with administrative rights*.
 - *Enable SSH access* on the Worker. 
-- *Add the Host SSH Key to authorised keys* if the option is available during setup.
+- *Add the Host SSH Key to authorised keys* if the option is available during setup. If not, consider using the `ssh-copy-id` once the Worker has been added to the inventory.
 
 ## Configuring the network connection
 
@@ -137,20 +139,38 @@ network:
       dhcp4: true
 ```
 
+> CHECK: With the worker started, run the command `dhcp-lease-list` on the Controller, it should show one entry per out-of-inventory worker.
 
-> CHECK: Run the command `ping -c 5 CONTROLLER_IP` on the Host to check the Controller is running and accessible, replacing `CONTROLLER_IP` with the address set during setup.
-
-## Configuring SSH access
-
-As discussed for the Controller, SSH access is simplified by 
-
-*Add the Host SSH Key to authorised keys*
-
-- Add SSH key
+> CHECK: If you have access to the worker (and assuming an interface called `eth0`), check it has an IP address using `ip addr show eth0` and ensuring the `inet` field is correct. You might need to run the `dhclient` command to refresh the DHCP lease, e.g. `dhclient eth0` 
 
 ## Adding a worker to the inventory
 
-Add SSH key if not during OS setup
+The addition of a Worker to the inventory requires the knowledge of its MAC address, to configure its allocated IP address. With the worker started and configured, run `dhcp-lease-list` on the Controller to list all DHCP clients, their assigned IP, and their MAC address (a 6 hex-digits identifier). Consider adding workers one by one to ease their identification. The inventory should include the following elements for the Worker (see the [Ansible User Guide on Inventory](https://docs.ansible.com/ansible/latest/user_guide/intro_inventory.html)):
+- A new entry naming the worker
+- A target IP for the worker, using the `ansible_host` variable. It should be unique in the cluster, and on the same network as the other machines.
+- A MAC address for the worker, using the `macaddress` variable. Use the value identified through the DHCP lease.
+- Set the worker as part of the `mocha-worker` group. It is used to identify workers by the pakupi setup scripts.
+
+Consider the following inventory.ini file as an example
+```ini
+controller ansible_host=CONTROLLER_IP ansible_user=CONTROLLER_USER
+worker ansible_host=WORKER_IP ansible_user=WORKER_USER macaddress=11:22:33:44:55:66
+
+[mocha-master]
+controller 
+
+[mocha-worker]
+worker
+
+[other-group]
+controller
+```
+
+Run the DHCP setup playbook again to complete the Worker setup. The playbook uses the inventory information to generate the DHCP allocation configuration and ensure each worker is leased with the corred IP. By default, the IP address assigned to a new Worker through DHCP is a random one, picked by the Controller in a pre-configured range. As such it is not suitable for use in the inventory as a new DHCP lease might result in a different IP address allocated to the same Worker. 
+
+> CHECK: Run the command `ping -c 5 WORKER_IP` on the Host to check the Worker is running and accessible, replacing `WORKER_IP` with the address set in the inventory.
+
+> CHECK: Run the following command in your Host terminal to ensure Ansible can access the Worker: `ansible -m ping -i inventory.ini mocha-worker`
 
 # Configure the cluster
 
