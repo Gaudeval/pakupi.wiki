@@ -6,6 +6,8 @@ The following guide was produced using the `Ubuntu 22.04 Server` Linux distribut
 
 > TODO: Document which image for the Pi (64 vs 32) and how to reach it from the Imager
 
+> TODO: Check how to get ssh to automatically accept a fingerprint for a new machine/changed info on a machine
+
 # Cluster roles
 
 The pakupi setup guide refers to a number of roles assumed by machines in the cluster. We recommend the use of distinct machines for each role, to mitigate the impact of reboots or issues during installation. This guide identifies the following roles:
@@ -128,7 +130,7 @@ The Worker configuration relies on DHCP to retrieve an IP address. Workers using
 Network configuration on `Ubuntu 22.04 Server` uses the `netplan` utility. A YAML configuration files specificies how an interface should be configured (see the [`cloud-init` documentation on Network configuration](https://cloudinit.readthedocs.io/en/latest/topics/network-config-format-v2.html). Consider using one of these options to define the network configuration file:
 - `/boot/firmware/network-config` on a Raspberry Pi is a `cloud-init` configuration file applied on system boot. It is useful on headless systems as it is acccessible by mounting the SD card on another host.
 - The `/etc/netplan/` folder contains one or more configuration files. The files are read and applied `netplan`, in alpha-numerical as output by the `ls /etc/netplan` command as an example. You can create a new file in the directory to configure the desired interface. Use the `netplan apply` command or reboot to apply changes to the configuration.
-- The `/etc/cloud/cloud.cfg.d/ folder contains one or more configuration files, like the `netplan` option. The configuration will be applied by `cloud-init` on boot. Note however that `cloud-init` must be active, as well as its network configuration, and `netplan` configurations might override these settings. See the [cloud init documentation](https://cloudinit.readthedocs.io) for more information.
+- The `/etc/cloud/cloud.cfg.d/` folder contains one or more configuration files, like the `netplan` option. The configuration will be applied by `cloud-init` on boot. Note however that `cloud-init` must be active, as well as its network configuration, and `netplan` configurations might override these settings. See the [cloud init documentation](https://cloudinit.readthedocs.io) for more information.
 
 The following example configures the Ethernet interface `eth0` to use DHCP to get an IP address:
 ```yaml
@@ -145,7 +147,7 @@ network:
 
 ## Adding a worker to the inventory
 
-The addition of a Worker to the inventory requires the knowledge of its MAC address, to configure its allocated IP address. With the worker started and configured, run `dhcp-lease-list` on the Controller to list all DHCP clients, their assigned IP, and their MAC address (a 6 hex-digits identifier). Consider adding workers one by one to ease their identification. The inventory should include the following elements for the Worker (see the [Ansible User Guide on Inventory](https://docs.ansible.com/ansible/latest/user_guide/intro_inventory.html)):
+The addition of a Worker to the inventory requires knowing its MAC address, to configure its allocated IP address. With the worker started and configured, run `dhcp-lease-list` on the Controller to list all DHCP clients, their assigned IP, and their MAC address (a 6 hex-digits identifier). Consider adding workers one by one to ease their identification. The inventory should include the following elements for the Worker (see the [Ansible User Guide on Inventory](https://docs.ansible.com/ansible/latest/user_guide/intro_inventory.html)):
 - A new entry naming the worker
 - A target IP for the worker, using the `ansible_host` variable. It should be unique in the cluster, and on the same network as the other machines.
 - A MAC address for the worker, using the `macaddress` variable. Use the value identified through the DHCP lease.
@@ -166,11 +168,14 @@ worker
 controller
 ```
 
-Run the DHCP setup playbook again to complete the Worker setup. The playbook uses the inventory information to generate the DHCP allocation configuration and ensure each worker is leased with the corred IP. By default, the IP address assigned to a new Worker through DHCP is a random one, picked by the Controller in a pre-configured range. As such it is not suitable for use in the inventory as a new DHCP lease might result in a different IP address allocated to the same Worker. 
+The setup scripts use the inventory information to generate the DHCP allocation configuration and ensure each worker is leased with the corred IP:
+- Run the DHCP setup playbook again to complete the Worker setup.  
+- Reboot the worker or run the command `dhclient eth0` on the Worker to force a new DHCP lease (this might interrupt your remote connection).
+- Copy the Host SSH key on the worker, if this was not done during setup.
 
 > CHECK: Run the command `ping -c 5 WORKER_IP` on the Host to check the Worker is running and accessible, replacing `WORKER_IP` with the address set in the inventory.
 
-> CHECK: Run the following command in your Host terminal to ensure Ansible can access the Worker: `ansible -m ping -i inventory.ini mocha-worker`
+> CHECK: Run the following command in your Host terminal to ensure Ansible can access all Workers: `ansible -m ping -i inventory.ini mocha-worker`
 
 # Configure the cluster
 
