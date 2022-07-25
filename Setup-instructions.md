@@ -45,12 +45,12 @@ The following need to be considered during the setup:
 
 > TODO: Document configuration through `/etc/netplan/...` if required
 
-- *Create a user with administrative rights*. This should be the default for the user created during installation. The pakupi setup will need to install new packages on the Controller and configure services which required administrative rights. Please make note of the created username and password as those will be required to run Ansible commands.
-- *Enable SSH access* on the Controller. SSH allows remote access to the Controller for configuration and monitoring purposes. If your controller is a Rasperry Pi, the service can be enabled from the Raspberry Pi Imager (see [How to Install Ubuntu Server on your Raspberry Pi](https://ubuntu.com/tutorials/how-to-install-ubuntu-on-your-raspberry-pi)). Alternatively, you can modify the `user-data` file to include the clause: `ssh_pwauth: true`. `user-data` is a `cloud-init` file used to initialise the system upon boot (see the [documentation on user-data]), especially on headless systems. It should be accessible on the SD card for a Raspberry Pi installation. 
+- *Create a user with administrative rights*. This should be the default for the user created during installation. The pakupi setup will need to install new packages on the Controller and configure services which require administrative rights. Please make note of the created username and password as those will be required to run Ansible commands.
+- *Enable SSH access* on the Controller. SSH allows remote access to the Controller for configuration and monitoring purposes. If your controller is a Rasperry Pi, the service can be enabled from the Raspberry Pi Imager (see [How to Install Ubuntu Server on your Raspberry Pi](https://ubuntu.com/tutorials/how-to-install-ubuntu-on-your-raspberry-pi)). Alternatively, you can modify the `user-data` file to include the clause: `ssh_pwauth: true`. `user-data` is a `cloud-init` file used to initialise the system upon boot (see the [documentation on user-data]), especially on headless systems. It should be accessible on the SD card for a Raspberry Pi installation (under `/boot/firmware/user-data`). 
 
-> TODO: Check if user-data enabled by default on non-pi machines
+> TODO: Check if user-data enabled by default on non-pi machines (it is through cloud-init)
 
-> TODO: Check if IP address range restricted by setup scripts
+> TODO: Check if IP address range restricted by setup scripts (they are)
 
 - *Add the Host SSH Key to authorised keys* to allow password-less access from the Host to the Controller. As for enabling the SSH access, this can be configured either:
     - in the settings of the Raspberry Pi Imager, by copying the contents of the `id_rsa.pub` in the SSH authorised keys field;
@@ -88,23 +88,65 @@ controller
 
 > CHECK: Run the following command in your Host terminal to ensure Ansible can access the Controller: `ansible -m ping -i inventory.ini mocha-master`
 
-## Setup DHCP server
+## Setup the DHCP server
 
-Run 01-dhcp
+The Controller allocates IP addresses to workers in the cluster by acting as a DHCP server. This ensures all workers are correctly listed in the inventory and have a uniquely allocated IP address. The Controller also provides a default IP address range to allow for connecting to new workers, and collecting the required information for their inclusion in the inventory. 
 
-Specify `-K` flag optionally
+The playbook `01-dhcp.yaml` is in charge of setting up and configuring the Controller as a DHCP server. It uses information from the inventory to assign an IP address to each worker and generate the server configuration. If workers are present in the inventory, they should have a MAC address assigned before applying the playbook. The following commands applies the playbook:
+```bash
+ansible-playbook -i inventory.ini 01-dhcp.yaml
+```
 
-Identify commands to check the DHCP server is running
+Note that Ansible might complain missing the administrator password. You can add the `-K` flag to force Ansible to prompt for the password on the Controller, or use a vault to store it. As an alternative, the playbook `util-nopasswd.yaml` configures the administrator account on the target machines such that no password is required on `sudo` commands (applying `util-nopasswd.yaml` should require the password once).
+
+> CHECK: Run the following Ansible command to check if the DHCP server is running. It should report no change required:
+> ```ansible -C -i inventory.ini -m service -a "state=stopped name=isc-dhcp-server" mocha-master``` 
+
+> CHECK: Alternatively, run the `systemctl status isc-dhcp-server` command from the Controller to assess if the service is active and running.
+
+> CHECK: If any worker is configured (and assuming an interface called `eth0`), check it has an IP address using `ip addr show eth0` and ensuring the `inet` field is correct. You might need to run the `dhclient` command on the worker to refresh the DHCP lease, e.g. `dhclient eth0` 
 
 # Preparing a worker
 
+Workers offer their computation power and resources to the cluster, using the services provided by the Controller to ease interactions with the cluster. 
+
 ## Setup the Operating System
-	- Keep user/password
-	- Setup worker for SSH access 
-	- Setup DHCP on Worker (`/boot/firmware/network-config`)
-Add SSH key
+
+The pakupi setup scripts assume the Controller are running the `Ubuntu 22.04 Server` Linux distribution. The scripts may be adapted to your favourite flavour of Linux, but please make sure the same version of Slurm will be available on the Controller and the Workers. We discuss in the following the setup of a Raspberry Pi worker, but the configuration should follow similar steps on other platforms.
+
+As for the Controller setup (see the Controller Operating System setup guide), the following steps need to be considered:
+- *Create a user with administrative rights*.
+- *Enable SSH access* on the Worker. 
+- *Add the Host SSH Key to authorised keys* if the option is available during setup.
 
 ## Configuring the network connection
+
+The Worker configuration relies on DHCP to retrieve an IP address. Workers using the same platform can thus rely on a single, unified configuration process. As an alternative, you can setup each worker with a unique address, e.g. either manually during setup, or by generating a configuration for each worker. We consider in the following the configuration of the worker as a DHCP client.
+
+Network configuration on `Ubuntu 22.04 Server` uses the `netplan` utility. A YAML configuration files specificies how an interface should be configured (see the [`cloud-init` documentation on Network configuration](https://cloudinit.readthedocs.io/en/latest/topics/network-config-format-v2.html). Consider using one of these options to define the network configuration file:
+- `/boot/firmware/network-config` on a Raspberry Pi is a `cloud-init` configuration file applied on system boot. It is useful on headless systems as it is acccessible by mounting the SD card on another host.
+- The `/etc/netplan/` folder contains one or more configuration files. The files are read and applied `netplan`, in alpha-numerical as output by the `ls /etc/netplan` command as an example. You can create a new file in the directory to configure the desired interface. Use the `netplan apply` command or reboot to apply changes to the configuration.
+- The `/etc/cloud/cloud.cfg.d/ folder contains one or more configuration files, like the `netplan` option. The configuration will be applied by `cloud-init` on boot. Note however that `cloud-init` must be active, as well as its network configuration, and `netplan` configurations might override these settings. See the [cloud init documentation](https://cloudinit.readthedocs.io) for more information.
+
+The following example configures the Ethernet interface `eth0` to use DHCP to get an IP address:
+```yaml
+network:
+  version: 2
+  ethernets:
+    eth0:
+      dhcp4: true
+```
+
+
+> CHECK: Run the command `ping -c 5 CONTROLLER_IP` on the Host to check the Controller is running and accessible, replacing `CONTROLLER_IP` with the address set during setup.
+
+## Configuring SSH access
+
+As discussed for the Controller, SSH access is simplified by 
+
+*Add the Host SSH Key to authorised keys*
+
+- Add SSH key
 
 ## Adding a worker to the inventory
 
