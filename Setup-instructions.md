@@ -82,7 +82,9 @@ The following need to be considered during the setup:
 
 ## Adding the Controller to the inventory
 
-Once the Controller is ready, it can be added to the Ansible inventory for the cluster. The inventory describes the machines managed through Ansible. It provides additional facts required for connection and configuration, as well as groups to which the machine belong. We recommend setting the `ansible_host` and `ansible_user` for the Controller in the inventory, to the values defined during configuration.
+Once the Controller is ready, it can be added to the Ansible inventory for the cluster. The inventory describes the machines managed through Ansible. It provides additional facts required for connection and configuration, as well as groups to which the machine belong. We recommend setting the `ansible_host` and `ansible_user` for the Controller in the inventory, to the IP and user name defined during configuration.
+
+Note that you should connect to the Controller through SSH a first time to accept its fingerprint before running any Ansible command. When connecting to a machine for the first time, a fingerprint of the machine's public key is presented to the user. Further action might be required if said public key changed, e.g. after a fresh OS installation. (See the SSH manual for more information.)
 
 Groups are used to specify specific roles or capabilities for a machine, and different groups might be configured differently. The pakupi setup scripts identify the controller using the `mocha-master` group or host identifier. More information on how to build an inventory is available on the [Ansible User Guide on Inventory](https://docs.ansible.com/ansible/latest/user_guide/intro_inventory.html)
 
@@ -172,7 +174,7 @@ worker
 controller
 ```
 
-The setup scripts use the inventory information to generate the DHCP allocation configuration and ensure each worker is leased with the correct IP:
+As for the Controller, you should connect to the Worker through SSH a first time to accept its fingerprint before running any Ansible command. The setup scripts use the inventory information to generate the DHCP allocation configuration and ensure each worker is leased with the correct IP:
 - Run the DHCP setup playbook again to complete the Worker setup.  
 - Reboot the worker or run the command `dhclient eth0` on the Worker to force a new DHCP lease (this might interrupt your remote connection).
 - Copy the Host SSH key on the worker, if this was not done during setup.
