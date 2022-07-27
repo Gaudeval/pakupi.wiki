@@ -4,10 +4,6 @@ The following guide was produced using the `Ubuntu 22.04 Server` Linux distribut
 
 > TODO: Lay down some basic notations: configuration parameters, commands to run, configuration file contents...
 
-> TODO: Document which image for the Pi (64 vs 32) and how to reach it from the Imager
-
-> TODO: Check how to get ssh to automatically accept a fingerprint for a new machine/changed info on a machine
-
 # Cluster roles
 
 The pakupi setup guide refers to a number of roles assumed by machines in the cluster. We recommend the use of distinct machines for each role, to mitigate the impact of reboots or issues during installation. This guide identifies the following roles:
@@ -43,43 +39,31 @@ The Controller is the main node for interacting with the cluster. It schedules w
 The pakupi setup scripts assume the Controller is running the `Ubuntu 22.04 Server` Linux distribution. The scripts may be adapted to your favourite flavour of Linux, but please make sure the same version of Slurm will be available on the Controller and the Workers. There are no minimum requirements on the Controller, but it should have enough computing power, memory, and storage to provide the required services. Please consult the [Ubuntu Server Installation Guide](https://ubuntu.com/tutorials/install-ubuntu-server) for more information. Note that a Raspberry Pi could be devoted to that role, preferrably with external storage. We discuss the setup process in the Worker section of this guide.
 
 The following need to be considered during the setup:
-- *Configure a fixed IP* for the Controller on the interface used to interact with the cluster. The Controller needs a fixed address to generate the workers configuration. It will provide dynamic IP allocation for other cluster machines.
+- *Configure a fixed IP* for the Controller on the interface used to interact with the cluster. The Controller needs a fixed address to generate the workers configuration. It will provide dynamic IP allocation for other machines. The Controller IP address should be on the same network as the Workers (defaulting to `192.168.64.0`, see the pakupi DHCP configuration variables).
 
-> TODO: Test behaviour of `network-config` for Raspberry Pi and x86 Ubuntu Server setups (see https://cloudinit.readthedocs.io/en/latest/topics/network-config-format-v2.html#network-config-v2) and document if required
-```yaml
-network: 
+  Network configuration on `Ubuntu 22.04 Server` uses the `netplan` utility. A YAML configuration files specifies how an interface should be configured (see the [`cloud-init` documentation on Network configuration](https://cloudinit.readthedocs.io/en/latest/topics/network-config-format-v2.html)). Consider using one of these options to define the network configuration file:
+  - `/boot/firmware/network-config` on a Raspberry Pi is a `cloud-init` configuration file applied on system boot. It is useful on headless systems as it is acccessible by mounting the SD card on another host.
+  - The `/etc/netplan/` folder contains one or more configuration files. The files are read and applied `netplan`, in alpha-numerical as output by the `ls /etc/netplan` command as an example. You can create a new file in the directory to configure the desired interface. Use the `netplan apply` command or reboot to apply changes to the configuration.
+  - The `/etc/cloud/cloud.cfg.d/` folder contains one or more configuration files, like the `netplan` option. The configuration will be applied by `cloud-init` on boot. Note however that `cloud-init` must be active, as well as its network configuration, and `netplan` configurations might override these settings. See the [cloud init documentation](https://cloudinit.readthedocs.io) for more information.
+  
+  The following `netplan` configuration file sets the address of the Controller to `192.168.64.1` on network `192.168.64.0`:
+  ```yaml
   version: 2
   ethernets:
     eth0:
       addresses:
       - 192.168.64.1/24
-      gateway4: 192.168.64.2
+      gateway4: 192.168.64.254
       nameservers:
         addresses:
         - 8.8.8.8
         search: []
-```
-
-> TODO: Document configuration through `/etc/netplan/...` if required
-```yaml
-version: 2
-ethernets:
-  eth0:
-    addresses:
-    - 192.168.64.1/24
-    gateway4: 192.168.64.2
-    nameservers:
-      addresses:
-      - 8.8.8.8
-      search: []
-```
+  ```
 
 - *Create a user with administrative rights*. This should be the default for the user created during installation. The pakupi setup will need to install new packages on the Controller and configure services which require administrative rights. Please make note of the created username and password as those will be required to run Ansible commands.
 - *Enable SSH access* on the Controller. SSH allows remote access to the Controller for configuration and monitoring purposes. If your controller is a Rasperry Pi, the service can be enabled from the Raspberry Pi Imager (see [How to Install Ubuntu Server on your Raspberry Pi](https://ubuntu.com/tutorials/how-to-install-ubuntu-on-your-raspberry-pi)). Alternatively, you can modify the `user-data` file to include the clause: `ssh_pwauth: true`. `user-data` is a `cloud-init` file used to initialise the system upon boot (see the [documentation on user-data]), especially on headless systems. It should be accessible on the SD card for a Raspberry Pi installation (under `/boot/firmware/user-data`). 
 
 > TODO: Check if user-data enabled by default on non-pi machines (it is through cloud-init)
-
-> TODO: Check if IP address range restricted by setup scripts (they are)
 
 - *Add the Host SSH Key to authorised keys* to allow password-less access from the Host to the Controller. As for enabling the SSH access, this can be configured either:
     - in the settings of the Raspberry Pi Imager, by copying the contents of the `id_rsa.pub` in the SSH authorised keys field;
@@ -152,12 +136,7 @@ As for the Controller setup (see the Controller Operating System setup guide), t
 
 The Worker configuration relies on DHCP to retrieve an IP address. Workers using the same platform can thus rely on a single, unified configuration process. As an alternative, you can setup each worker with a unique address, e.g. either manually during setup, or by generating a configuration for each worker. We consider in the following the configuration of the worker as a DHCP client.
 
-Network configuration on `Ubuntu 22.04 Server` uses the `netplan` utility. A YAML configuration files specificies how an interface should be configured (see the [`cloud-init` documentation on Network configuration](https://cloudinit.readthedocs.io/en/latest/topics/network-config-format-v2.html). Consider using one of these options to define the network configuration file:
-- `/boot/firmware/network-config` on a Raspberry Pi is a `cloud-init` configuration file applied on system boot. It is useful on headless systems as it is acccessible by mounting the SD card on another host.
-- The `/etc/netplan/` folder contains one or more configuration files. The files are read and applied `netplan`, in alpha-numerical as output by the `ls /etc/netplan` command as an example. You can create a new file in the directory to configure the desired interface. Use the `netplan apply` command or reboot to apply changes to the configuration.
-- The `/etc/cloud/cloud.cfg.d/` folder contains one or more configuration files, like the `netplan` option. The configuration will be applied by `cloud-init` on boot. Note however that `cloud-init` must be active, as well as its network configuration, and `netplan` configurations might override these settings. See the [cloud init documentation](https://cloudinit.readthedocs.io) for more information.
-
-The following example configures the Ethernet interface `eth0` to use DHCP to get an IP address:
+The following example configures the Ethernet interface `eth0` to use DHCP to get an IP address (see the Controller Operating System configuration for more information on where to include this file):
 ```yaml
 network: # <-- remove this line if using netplan directly
   version: 2
@@ -193,7 +172,7 @@ worker
 controller
 ```
 
-The setup scripts use the inventory information to generate the DHCP allocation configuration and ensure each worker is leased with the corred IP:
+The setup scripts use the inventory information to generate the DHCP allocation configuration and ensure each worker is leased with the correct IP:
 - Run the DHCP setup playbook again to complete the Worker setup.  
 - Reboot the worker or run the command `dhclient eth0` on the Worker to force a new DHCP lease (this might interrupt your remote connection).
 - Copy the Host SSH key on the worker, if this was not done during setup.
