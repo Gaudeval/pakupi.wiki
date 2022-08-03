@@ -30,6 +30,8 @@ The Host is the main entry point to the cluster. It will ensure all machines in 
 
   > CHECK: Your public and private key files exist (respectively under `~/.ssh/id_rsa.pub` and `~/.ssh/id_rsa.pub` by default).
 
+- **Configure the cluster setup scripts**, using the [[cluster configuration variables|Configuration-Variables]].
+
 # Preparing the Controller
 
 The Controller is the main node for interacting with the cluster. It schedules work on the workers, and provide required service for cluster operation such as file sharing, job submission, dashboard, etc. During its configuration, the Controller should have access to the Internet to download the required packages, and network access to the cluster.
@@ -39,7 +41,7 @@ The Controller is the main node for interacting with the cluster. It schedules w
 The pakupi setup scripts assume the Controller is running the `Ubuntu 22.04 Server` Linux distribution. The scripts may be adapted to your favourite flavour of Linux, but please make sure the same version of Slurm will be available on the Controller and the Workers. There are no minimum requirements on the Controller, but it should have enough computing power, memory, and storage to provide the required services. Please consult the [Ubuntu Server Installation Guide](https://ubuntu.com/tutorials/install-ubuntu-server) for more information. Note that a Raspberry Pi could be devoted to that role, preferrably with external storage. We discuss the setup process in the Worker section of this guide.
 
 The following need to be considered during the setup:
-- *Configure a fixed IP* for the Controller on the interface used to interact with the cluster. The Controller needs a fixed address to generate the workers configuration. It will provide dynamic IP allocation for other machines. The Controller IP address should be on the same network as the Workers (defaulting to `192.168.64.0`, see the pakupi DHCP configuration variables).
+- *Configure a fixed IP* for the Controller on the interface used to interact with the cluster. The Controller needs a fixed address to generate the workers configuration. It will provide dynamic IP allocation for other machines. The Controller IP address should be on the same network as the Workers (defaulting to `192.168.64.0`, see the [[pakupi DHCP configuration variables|Configuration-Variables]]).
 
   Network configuration on `Ubuntu 22.04 Server` uses the `netplan` utility. A YAML configuration files specifies how an interface should be configured (see the [`cloud-init` documentation on Network configuration](https://cloudinit.readthedocs.io/en/latest/topics/network-config-format-v2.html)). Consider using one of these options to define the network configuration file:
   - `/boot/firmware/network-config` on a Raspberry Pi is a `cloud-init` configuration file applied on system boot. It is useful on headless systems as it is acccessible by mounting the SD card on another host.
