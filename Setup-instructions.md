@@ -38,7 +38,7 @@ The Controller is the main node for interacting with the cluster. It schedules w
 
 ## Setup the Operating System
 
-The pakupi setup scripts assume the Controller is running the `Ubuntu 22.04 Server` Linux distribution. The scripts may be adapted to your favourite flavour of Linux, but please make sure the same version of Slurm will be available on the Controller and the Workers. There are no minimum requirements on the Controller, but it should have enough computing power, memory, and storage to provide the required services. Please consult the [Ubuntu Server Installation Guide](https://ubuntu.com/tutorials/install-ubuntu-server) for more information. Note that a Raspberry Pi could be devoted to that role, preferrably with external storage. We discuss the setup process in the Worker section of this guide.
+The pakupi setup scripts assume the Controller is running the `Ubuntu 22.04 Server` Linux distribution. The scripts may be adapted to your favourite flavour of Linux, but please make sure the same version of Slurm will be available on the Controller and the Workers. There are no minimum requirements on the Controller, but it should have enough computing power, memory, and storage to provide the required services. Please consult the [Ubuntu Server Installation Guide](https://ubuntu.com/tutorials/install-ubuntu-server) for more information. Note that a Raspberry Pi could be devoted to that role (see the [Ubuntu Server on Raspberry Pi Installation Guide](https://ubuntu.com/tutorials/how-to-install-ubuntu-on-your-raspberry-pi), preferrably with external storage.
 
 The following need to be considered during the setup:
 - *Configure a fixed IP* for the Controller on the interface used to interact with the cluster. The Controller needs a fixed address to generate the workers configuration. It will provide dynamic IP allocation for other machines. The Controller IP address should be on the same network as the Workers (defaulting to `192.168.64.0`, see the [[pakupi DHCP configuration variables|Configuration-Variables]]).
@@ -129,9 +129,9 @@ Workers offer their computation power and resources to the cluster, using the se
 
 ## Setup the Operating System
 
-The pakupi setup scripts assume the Controller are running the `Ubuntu 22.04 Server` Linux distribution. The scripts may be adapted to your favourite flavour of Linux, but please make sure the same version of Slurm will be available on the Controller and the Workers. We discuss in the following the setup of a Raspberry Pi worker, but the configuration should follow similar steps on other platforms.
+The pakupi setup scripts assume the Controller are running the `Ubuntu 22.04 Server` Linux distribution. The scripts may be adapted to your favourite flavour of Linux, but please make sure the same version of Slurm will be available on the Controller and the Workers. We discuss in the following the setup of a Raspberry Pi worker, but the configuration should follow similar steps on other platforms. To prepare the SD card for the worker, see the [Ubuntu Server on Raspberry Pi Installation Guide](https://ubuntu.com/tutorials/how-to-install-ubuntu-on-your-raspberry-pi. This guides assumes the `Ubuntu Server 22.04 LTS (64-bit)` image.
 
-As for the Controller setup (see the Controller Operating System setup guide), the following steps need to be considered:
+As for the Controller setup, the following steps need to be considered:
 - *Create a user with administrative rights*.
 - *Enable SSH access* on the Worker. 
 - *Add the Host SSH Key to authorised keys* if the option is available during setup. If not, consider using the `ssh-copy-id` once the Worker has been added to the inventory.
