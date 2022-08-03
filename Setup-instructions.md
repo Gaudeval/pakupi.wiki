@@ -88,13 +88,13 @@ Once the Controller is ready, it can be added to the Ansible inventory for the c
 
 Note that you should connect to the Controller through SSH a first time to accept its fingerprint before running any Ansible command. When connecting to a machine for the first time, a fingerprint of the machine's public key is presented to the user. Further action might be required if said public key changed, e.g. after a fresh OS installation. (See the SSH manual for more information.)
 
-Groups are used to specify specific roles or capabilities for a machine, and different groups might be configured differently. The pakupi setup scripts identify the controller using the `mocha-master` group or host identifier. More information on how to build an inventory is available on the [Ansible User Guide on Inventory](https://docs.ansible.com/ansible/latest/user_guide/intro_inventory.html)
+Groups are used to specify specific roles or capabilities for a machine, and different groups might be configured differently. The pakupi setup scripts identify the controller using the `pakupi_controller` group or host identifier. More information on how to build an inventory is available on the [Ansible User Guide on Inventory](https://docs.ansible.com/ansible/latest/user_guide/intro_inventory.html)
 
 Consider the following `inventory.ini` file as an example
 ```ini
 controller ansible_host=CONTROLLER_IP ansible_user=CONTROLLER_USER
 
-[mocha-master]
+[pakupi_controller]
 controller 
 
 [other-group]
@@ -103,7 +103,7 @@ controller
 
 > CHECK: Run the following command in your Host terminal to ensure Ansible can read your inventory: `ansible-inventory -i inventory.ini --list`
 
-> CHECK: Run the following command in your Host terminal to ensure Ansible can access the Controller: `ansible -m ping -i inventory.ini mocha-master`
+> CHECK: Run the following command in your Host terminal to ensure Ansible can access the Controller: `ansible -m ping -i inventory.ini pakupi_controller`
 
 ## Setup the DHCP server
 
@@ -117,7 +117,7 @@ ansible-playbook -i inventory.ini 01-dhcp.yaml
 Note that Ansible might complain missing the administrator password. You can add the `-K` flag to force Ansible to prompt for the password on the Controller, or use a vault to store it. As an alternative, the playbook `util-nopasswd.yaml` configures the administrator account on the target machines such that no password is required on `sudo` commands (applying `util-nopasswd.yaml` should require the password once).
 
 > CHECK: Run the following Ansible command to check if the DHCP server is running. It should report no change required:
-> ```ansible -C -i inventory.ini -m service -a "state=stopped name=isc-dhcp-server" mocha-master``` 
+> ```ansible -C -i inventory.ini -m service -a "state=stopped name=isc-dhcp-server" pakupi_controller``` 
 
 > CHECK: Alternatively, run the `systemctl status isc-dhcp-server` command from the Controller to assess if the service is active and running.
 
@@ -159,17 +159,17 @@ The addition of a Worker to the inventory requires knowing its MAC address, to c
 - A new entry naming the worker
 - A target IP for the worker, using the `ansible_host` variable. It should be unique in the cluster, and on the same network as the other machines.
 - A MAC address for the worker, using the `macaddress` variable. Use the value identified through the DHCP lease.
-- Set the worker as part of the `mocha-worker` group. It is used to identify workers by the pakupi setup scripts.
+- Set the worker as part of the `pakupi_worker` group. It is used to identify workers by the pakupi setup scripts.
 
 Consider the following inventory.ini file as an example
 ```ini
 controller ansible_host=CONTROLLER_IP ansible_user=CONTROLLER_USER
 worker ansible_host=WORKER_IP ansible_user=WORKER_USER macaddress=11:22:33:44:55:66
 
-[mocha-master]
+[pakupi_controller]
 controller 
 
-[mocha-worker]
+[pakupi_worker]
 worker
 
 [other-group]
@@ -183,13 +183,13 @@ As for the Controller, you should connect to the Worker through SSH a first time
 
 > CHECK: Run the command `ping -c 5 WORKER_IP` on the Host to check the Worker is running and accessible, replacing `WORKER_IP` with the address set in the inventory.
 
-> CHECK: Run the following command in your Host terminal to ensure Ansible can access all Workers: `ansible -m ping -i inventory.ini mocha-worker`
+> CHECK: Run the following command in your Host terminal to ensure Ansible can access all Workers: `ansible -m ping -i inventory.ini pakupi_worker`
 
 # Configure the cluster
 
 - Run NIS setup playbook: `ansible-playbook -i inventory.ini 02-nis.yaml`
   > CHECK: Run the following Ansible command to check if the NIS server is running. It should report no change required:
-  > ```ansible -C -i inventory.ini -m service -a "state=stopped name=ypserv" mocha-master``` 
+  > ```ansible -C -i inventory.ini -m service -a "state=stopped name=ypserv" pakupi_controller``` 
   
   > CHECK: Run the `yptest` command on a Worker to test the NIS configuration
 - Run slurm setup playbook: `ansible-playbook -i inventory.ini 03-slurm.yaml`
@@ -202,11 +202,11 @@ As for the Controller, you should connect to the Worker through SSH a first time
   > CHECK: Run the `srun hostname` command on the Controller to test a job allocation on the cluster
 
 - Run NFS setup playbook: `ansible-playbook -i inventory.ini 04-nfs.yaml`
-  > CHECK: Ensure the `/exports/mocha` directory exists on the Controller
+  > CHECK: Ensure the `/exports/pakupi` directory exists on the Controller
 
-  > CHECK: Ensure the `/shared/mocha` directory exists on the Workers
+  > CHECK: Ensure the `/shared/pakupi` directory exists on the Workers
 
-  > CHECK: Create a file under the `/shared/mocha` directory on a Worker, e.g. run `touch /shared/mocha/check`, and check it exists on the Controller and other workers, e.g. `ls -l /shared/mocha/check`.
+  > CHECK: Create a file under the `/shared/pakupi` directory on a Worker, e.g. run `touch /shared/pakupi/check`, and check it exists on the Controller and other workers, e.g. `ls -l /shared/pakupi/check`.
 
 - Run worker configuration playbook: `ansible-playbook -i inventory.ini 05-configure_worker.yaml`
   > CHECK: Run `lscpu` on the Workers to check the Min/Max frequency are correctly set (600Mhz)
@@ -216,6 +216,6 @@ As for the Controller, you should connect to the Worker through SSH a first time
 - Run grafana setup playbook (06)
 	- Log into grafana `http://<master>:3000` (`admin:admin`)
 	- Add slurm dashboard (https://grafana.com/grafana/dashboards/4323)
-	- Add mocha dashboard (???)
+	- Add pakupi dashboard (???)
 
 
