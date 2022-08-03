@@ -9,6 +9,6 @@ Defaults are defined in [group_vars/all.yaml](https://github.com/Gaudeval/pakupi
 | `pakupi_dhcp_dns` | List of IP addresses of the DHCP-provided DNS servers | `["8.8.8.8", "8.8.4.4"]` |
 | `pakupi_dhcp_gateway` | *TODO* IP address of the DHCP-provided gateway|  N.A. |
 | `pakupi_nis_domain` | Domain name for NIS (str) | `"nis.pakupi.local"` |
-| `pakupi_slurm_partitions` | List of Ansible groups mapped to Slurm partitions | `["mocha-worker"]` |
+| `pakupi_slurm_partitions` | List of Ansible groups mapped to Slurm partitions | `["pakupi_worker"]` |
 | `pakupi_nfs_export` | Path to shared directory on Controller | `"/exports/pakupi"` |
 | `pakupi_nfs_import` | Path to shared directory on Workers | `"/shared/pakupi"` |
