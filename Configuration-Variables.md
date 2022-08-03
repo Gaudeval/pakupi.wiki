@@ -1,5 +1,3 @@
-# Setup Configuration Variables
-
 Defaults are defined in [group_vars/all.yaml](https://github.com/Gaudeval/pakupi/blob/main/group_vars/all.yaml)
 
 | Variable | Comment | Default |
