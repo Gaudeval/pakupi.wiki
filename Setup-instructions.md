@@ -211,11 +211,14 @@ As for the Controller, you should connect to the Worker through SSH a first time
 - Run worker configuration playbook: `ansible-playbook -i inventory.ini 05-configure_worker.yaml`
   > CHECK: Run `lscpu` on the Workers to check the Min/Max frequency are correctly set (600Mhz)
 
+- Run worker read-protection playbook: `ansible-playbook -i inventory.ini util-worker_readonly.yaml`. Note that further configuration of the workers will required to lift the read-protection, by running the `util-worker_readwrite.yaml` playbook.
+
 # Configure the dashboard
 
-- Run grafana setup playbook (06)
-	- Log into grafana `http://<master>:3000` (`admin:admin`)
-	- Add slurm dashboard (https://grafana.com/grafana/dashboards/4323)
-	- Add pakupi dashboard (???)
+- Run the grafana setup playbook: `ansible-playbook -i inventory.ini 06-dashboard.yaml`
+- Log into grafana `http://CONTROLLER_IP :3000`, the default administrator account is `admin` with the password `admin`
+- Configure the Slurm dashboard:
+    - Add the Slurm exporter datasource. Select `Add data source` in the `Configuration > Data Sources` panel. Add a Prometheus data source. Set the URL to the default `http://localhost:9090`. Save and test the data source.
+    - Add the Slurm dashboard. Select `Import` in the `Dashboards` panel. The dashboard can be imported by URL (https://grafana.com/grafana/dashboards/4323), or by copying its JSON code. Select the configured Slurm exporter datasource where appropriate.
 
 
