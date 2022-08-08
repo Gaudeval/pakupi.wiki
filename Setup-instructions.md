@@ -65,8 +65,6 @@ The following need to be considered during the setup:
 - *Create a user with administrative rights*. This should be the default for the user created during installation. The pakupi setup will need to install new packages on the Controller and configure services which require administrative rights. Please make note of the created username and password as those will be required to run Ansible commands.
 - *Enable SSH access* on the Controller. SSH allows remote access to the Controller for configuration and monitoring purposes. If your controller is a Rasperry Pi, the service can be enabled from the Raspberry Pi Imager (see [How to Install Ubuntu Server on your Raspberry Pi](https://ubuntu.com/tutorials/how-to-install-ubuntu-on-your-raspberry-pi)). Alternatively, you can modify the `user-data` file to include the clause: `ssh_pwauth: true`. `user-data` is a `cloud-init` file used to initialise the system upon boot (see the [documentation on user-data]), especially on headless systems. It should be accessible on the SD card for a Raspberry Pi installation (under `/boot/firmware/user-data`). 
 
-> TODO: Check if user-data enabled by default on non-pi machines (it is through cloud-init)
-
 - *Add the Host SSH Key to authorised keys* to allow password-less access from the Host to the Controller. As for enabling the SSH access, this can be configured either:
     - in the settings of the Raspberry Pi Imager, by copying the contents of the `id_rsa.pub` in the SSH authorised keys field;
     - in the `user-data` file, by adding a `ssh_authorized_keys` for the user e.g. from the [examples of user-data](https://cloudinit.readthedocs.io/en/latest/topics/examples.html):
